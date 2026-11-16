@@ -10,6 +10,7 @@ export interface Booking {
   _id?: ObjectId;
   studioId: ObjectId;
   studioTitle: string;
+  studioLocation?: string;
   userEmail: string;
   userName: string;
   bookingDate: string;

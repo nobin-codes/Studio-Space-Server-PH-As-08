@@ -1,4 +1,3 @@
-
 import { Request, Response } from "express";
 import { ObjectId } from "mongodb";
 import { getDB } from "../config/db.js";
@@ -9,6 +8,7 @@ interface Studio {
   _id: ObjectId;
   title: string;
   hourlyRate: number;
+  location?: string;
 }
 
 const getAuthenticatedUser = (req: Request) =>
@@ -88,9 +88,10 @@ export const createBooking = async (
       return;
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    // Allow today across timezones (up to 24h behind UTC)
+    const yesterdayUTC = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-    if (bookingDate < today) {
+    if (bookingDate < yesterdayUTC) {
       res.status(400).json({
         success: false,
         message: "Booking date cannot be in the past",
@@ -162,7 +163,7 @@ export const createBooking = async (
     }
 
     const duration = (endMinutes - startMinutes) / 60;
-    const totalPrice = duration * studio.hourlyRate;
+    const totalPrice = Math.round(duration * studio.hourlyRate * 100) / 100;
 
     if (!Number.isFinite(totalPrice) || totalPrice < 0) {
       res.status(400).json({
@@ -177,8 +178,9 @@ export const createBooking = async (
     const bookingData: Booking = {
       studioId: new ObjectId(studioId),
       studioTitle: studio.title,
+      studioLocation: studio.location || "",
       userEmail: user.email,
-      userName: user.name,
+      userName: user.name || user.email.split("@")[0],
       bookingDate,
       startTime,
       endTime,
@@ -227,9 +229,12 @@ export const getMyBookings = async (
 
     const db = getDB();
 
+    const escapedEmail = user.email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const bookings = await db
       .collection<Booking>("bookings")
-      .find({ userEmail: user.email })
+      .find({
+        userEmail: { $regex: new RegExp(`^${escapedEmail}$`, "i") },
+      })
       .sort({ createdAt: -1 })
       .toArray();
 
@@ -275,10 +280,11 @@ export const cancelBooking = async (
 
     const db = getDB();
 
+    const escapedEmail = user.email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const result = await db.collection<Booking>("bookings").updateOne(
       {
         _id: new ObjectId(id),
-        userEmail: user.email,
+        userEmail: { $regex: new RegExp(`^${escapedEmail}$`, "i") },
         status: "Pending",
       },
       {

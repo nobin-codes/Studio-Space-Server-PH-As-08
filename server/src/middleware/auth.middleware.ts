@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
-import { createAuth } from "../config/auth.js";
+import { fromNodeHeaders } from "better-auth/node";
+import { auth } from "../config/auth.js";
 
 export interface AuthenticatedRequest extends Request {
   user: {
@@ -15,21 +16,10 @@ export const requireAuth = async (
   next: NextFunction,
 ) => {
   try {
-    const auth = createAuth();
-
-    const headers = new Headers();
-
-    Object.entries(req.headers).forEach(([key, value]) => {
-      if (Array.isArray(value)) {
-        value.forEach((item) => headers.append(key, item));
-      } else if (value !== undefined) {
-        headers.set(key, String(value));
-      }
-    });
-
     const session = await auth.api.getSession({
-      headers,
+      headers: fromNodeHeaders(req.headers),
     });
+
     if (!session) {
       res.status(401).json({
         success: false,
@@ -45,7 +35,8 @@ export const requireAuth = async (
     };
 
     next();
-  } catch {
+  } catch (error) {
+    console.error("Auth middleware error:", error);
     res.status(401).json({
       success: false,
       message: "Authentication failed. Please log in again.",

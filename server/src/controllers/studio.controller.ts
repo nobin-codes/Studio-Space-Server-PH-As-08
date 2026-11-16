@@ -1,4 +1,3 @@
-
 import { Request, Response } from "express";
 import { ObjectId } from "mongodb";
 import { getDB } from "../config/db.js";
@@ -118,44 +117,50 @@ const validateStudioFields = (
       }
 
       case "hourlyRate": {
-        if (
-          typeof value !== "number" ||
-          !Number.isFinite(value) ||
-          value <= 0 ||
-          value > 1000000
-        ) {
+        const num =
+          typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value)
+              : NaN;
+
+        if (!Number.isFinite(num) || num <= 0 || num > 1000000) {
           return { error: "Hourly rate must be greater than zero" };
         }
 
-        data.hourlyRate = value;
+        data.hourlyRate = num;
         break;
       }
 
       case "securityDeposit": {
-        if (
-          typeof value !== "number" ||
-          !Number.isFinite(value) ||
-          value < 0 ||
-          value > 1000000
-        ) {
+        const num =
+          typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value)
+              : NaN;
+
+        if (!Number.isFinite(num) || num < 0 || num > 1000000) {
           return { error: "Please provide a valid security deposit" };
         }
 
-        data.securityDeposit = value;
+        data.securityDeposit = num;
         break;
       }
 
       case "maxCapacity": {
-        if (
-          typeof value !== "number" ||
-          !Number.isInteger(value) ||
-          value < 1 ||
-          value > 10000
-        ) {
+        const num =
+          typeof value === "number"
+            ? value
+            : typeof value === "string" && value.trim() !== ""
+              ? Number(value)
+              : NaN;
+
+        if (!Number.isInteger(num) || num < 1 || num > 10000) {
           return { error: "Maximum capacity must be a positive whole number" };
         }
 
-        data.maxCapacity = value;
+        data.maxCapacity = num;
         break;
       }
 
@@ -365,7 +370,7 @@ export const createStudio = async (
       ...validation.data,
       ownerId: user.id,
       ownerEmail: user.email,
-      hostName: user.name,
+      hostName: user.name || user.email.split("@")[0],
       createdAt: now,
       updatedAt: now,
     };
@@ -433,7 +438,7 @@ export const updateStudio = async (
     const result = await db.collection("studios").updateOne(
       {
         _id: new ObjectId(id),
-        ownerId: user.id,
+        $or: [{ ownerId: user.id }, { ownerEmail: user.email }],
       },
       {
         $set: {
@@ -501,7 +506,7 @@ export const deleteStudio = async (
 
     const result = await db.collection("studios").deleteOne({
       _id: new ObjectId(id),
-      ownerId: user.id,
+      $or: [{ ownerId: user.id }, { ownerEmail: user.email }],
     });
 
     if (result.deletedCount === 0) {

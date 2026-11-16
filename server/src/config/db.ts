@@ -1,5 +1,22 @@
 
 import { MongoClient, Db } from "mongodb";
+import fs from "node:fs";
+import path from "node:path";
+
+// Load .env file if process.env.MONGODB_URI is not set
+if (!process.env.MONGODB_URI) {
+  try {
+    if (typeof process.loadEnvFile === "function") {
+      if (fs.existsSync(".env")) {
+        process.loadEnvFile(".env");
+      } else if (fs.existsSync(path.resolve(process.cwd(), "server", ".env"))) {
+        process.loadEnvFile(path.resolve(process.cwd(), "server", ".env"));
+      }
+    }
+  } catch {
+    // Ignore error if env file is not readable or already set
+  }
+}
 
 const uri = process.env.MONGODB_URI;
 const dbName = process.env.DB_NAME || "studiospace";
