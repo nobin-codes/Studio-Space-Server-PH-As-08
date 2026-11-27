@@ -4,6 +4,7 @@ import {
   getAllStudios,
   getFeaturedStudios,
   getSingleStudio,
+  getMyStudios,
   createStudio,
   updateStudio,
   deleteStudio,
@@ -15,6 +16,11 @@ const router = Router();
 // Public routes
 router.get("/", getAllStudios);
 router.get("/featured", getFeaturedStudios);
+
+// Protected route must come before /:id
+router.get("/my-studios", requireAuth, getMyStudios);
+
+// Public single studio route
 router.get("/:id", getSingleStudio);
 
 // Protected routes

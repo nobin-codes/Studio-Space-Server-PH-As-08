@@ -1,3 +1,4 @@
+
 import { Request, Response } from "express";
 import { ObjectId } from "mongodb";
 import { getDB } from "../config/db.js";
@@ -259,6 +260,50 @@ export const getAllStudios = async (
     res.status(500).json({
       success: false,
       message: "Failed to retrieve studios",
+    });
+  }
+};
+
+// GET MY STUDIOS
+export const getMyStudios = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = getAuthenticatedUser(req);
+
+    if (!user) {
+      res.status(401).json({
+        success: false,
+        message: "Please log in to view your studio listings",
+      });
+      return;
+    }
+
+    const db = getDB();
+
+    const studios = await db
+      .collection("studios")
+      .find({
+        $or: [
+          { ownerId: user.id },
+          { ownerEmail: user.email },
+        ],
+      })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.status(200).json({
+      success: true,
+      message: "Your studio listings retrieved successfully",
+      data: studios,
+    });
+  } catch (error) {
+    console.error("Get my studios error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve your studio listings",
     });
   }
 };
