@@ -35,6 +35,7 @@ const allowedOrigins = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
   "https://studio-space-nu.vercel.app",
+  "https://studio-space-hlalvxbrn-kashifakhternobin02-3435.vercel.app",
 ];
 if (process.env.CLIENT_URL) {
   allowedOrigins.push(process.env.CLIENT_URL);
